@@ -1,0 +1,157 @@
+package dev.ddapa.rpg.menu.client;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiComponent;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod.EventBusSubscriber(value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class RpgHudOverlay {
+    private static final int PANEL = 0xD91B1714;
+    private static final int BORDER = 0xFF8C7047;
+    private static final int INNER = 0xFF30271F;
+    private static final int GOLD = 0xFFE0B75C;
+
+    private RpgHudOverlay() {}
+
+    @SubscribeEvent
+    public static void hideVanillaHud(RenderGameOverlayEvent.Pre event) {
+        RenderGameOverlayEvent.ElementType type = event.getType();
+        if (type == RenderGameOverlayEvent.ElementType.HOTBAR
+                || type == RenderGameOverlayEvent.ElementType.HEALTH
+                || type == RenderGameOverlayEvent.ElementType.FOOD
+                || type == RenderGameOverlayEvent.ElementType.EXPERIENCE) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void renderHud(RenderGameOverlayEvent.Post event) {
+        if (event.getType() != RenderGameOverlayEvent.ElementType.ALL) return;
+
+        Minecraft mc = Minecraft.getInstance();
+        Player player = mc.player;
+        if (player == null || mc.options.hideGui) return;
+
+        PoseStack pose = event.getMatrixStack();
+        int width = event.getWindow().getGuiScaledWidth();
+        int height = event.getWindow().getGuiScaledHeight();
+
+        drawCharacterPanel(mc, pose, player);
+        drawBottomHud(mc, pose, player, width, height);
+    }
+
+    private static void drawCharacterPanel(Minecraft mc, PoseStack pose, Player player) {
+        int x = 10;
+        int y = 10;
+        panel(pose, x, y, 184, 66);
+
+        // Player face, cropped from the active skin.
+        RenderSystem.setShaderTexture(0, player.getSkinTextureLocation());
+        GuiComponent.blit(pose, x + 7, y + 7, 8, 8, 8, 8, 64, 64);
+        GuiComponent.blit(pose, x + 7, y + 7, 40, 8, 8, 8, 64, 64);
+        border(pose, x + 6, y + 6, 26, 26);
+
+        mc.font.draw(pose, trim(mc, player.getName().getString(), 125), x + 38, y + 7, 0xFFF4E7C8);
+        mc.font.draw(pose, "Уровень " + (player.experienceLevel + 1), x + 38, y + 20, GOLD);
+
+        int barX = x + 38;
+        int barY = y + 38;
+        bar(pose, barX, barY, 137, 7, player.experienceProgress, 0xFF5C9B42);
+        mc.font.draw(pose, "Опыт", barX, y + 49, 0xFFBBAA8B);
+
+        // Hunger is deliberately placed beneath the experience bar, as requested.
+        int hunger = player.getFoodData().getFoodLevel();
+        for (int i = 0; i < 10; i++) {
+            drawMeat(pose, x + 38 + i * 13, y + 51, i * 2 < hunger);
+        }
+    }
+
+    private static void drawBottomHud(Minecraft mc, PoseStack pose, Player player, int width, int height) {
+        int center = width / 2;
+        int slotSize = 22;
+        int gap = 2;
+        int total = 9 * slotSize + 8 * gap;
+        int startX = center - total / 2;
+        int hotbarY = height - 31;
+
+        // Health and mana bars sit above the central hotbar, with three skill slots between them.
+        int healthX = startX - 120;
+        int manaX = startX + total + 12;
+        drawStatusBar(mc, pose, healthX, hotbarY - 38, 104, "Здоровье",
+                player.getHealth() / Math.max(1.0F, player.getMaxHealth()), 0xFFB83B3B);
+        drawStatusBar(mc, pose, manaX, hotbarY - 38, 104, "Мана",
+                0.65F, 0xFF397ACB);
+
+        int skillStart = center - 39;
+        for (int i = 0; i < 3; i++) {
+            int sx = skillStart + i * 27;
+            panel(pose, sx, hotbarY - 38, 24, 24);
+            mc.font.draw(pose, "✦", sx + 8, hotbarY - 33, 0xFF8FC6F4);
+            mc.font.draw(pose, i == 0 ? "Q" : i == 1 ? "E" : "R", sx + 8, hotbarY - 12, 0xFFE8D8B8);
+        }
+
+        // Custom nine-slot item bar. Item stacks and selection remain vanilla inventory data.
+        for (int i = 0; i < 9; i++) {
+            int sx = startX + i * (slotSize + gap);
+            boolean selected = player.getInventory().selected == i;
+            panel(pose, sx, hotbarY, slotSize, slotSize);
+            if (selected) {
+                border(pose, sx - 1, hotbarY - 1, slotSize + 2, slotSize + 2);
+                GuiComponent.fill(pose, sx + 2, hotbarY + 2, sx + slotSize - 2, hotbarY + 3, 0xFFE8C36A);
+            } else {
+                GuiComponent.fill(pose, sx + 1, hotbarY + 1, sx + slotSize - 1, hotbarY + 2, 0xFF5C4B37);
+            }
+            ItemStack stack = player.getInventory().items.get(i);
+            if (!stack.isEmpty()) {
+                mc.getItemRenderer().renderAndDecorateItem(player, stack, sx + 3, hotbarY + 3);
+                mc.getItemRenderer().renderGuiItemDecorations(mc.font, stack, sx + 3, hotbarY + 3, null);
+            }
+        }
+    }
+
+    private static void drawStatusBar(Minecraft mc, PoseStack pose, int x, int y, int w,
+                                      String label, float value, int color) {
+        panel(pose, x, y, w, 31);
+        mc.font.draw(pose, label, x + 5, y + 3, 0xFFF1E4C9);
+        bar(pose, x + 5, y + 17, w - 10, 8, value, color);
+    }
+
+    private static void drawMeat(PoseStack pose, int x, int y, boolean filled) {
+        int meat = filled ? 0xFFB65A38 : 0xFF59453A;
+        GuiComponent.fill(pose, x + 3, y + 1, x + 9, y + 5, meat);
+        GuiComponent.fill(pose, x + 1, y + 3, x + 7, y + 7, meat);
+        GuiComponent.fill(pose, x + 5, y + 5, x + 9, y + 8, filled ? 0xFFE1B37A : 0xFF76604D);
+        GuiComponent.fill(pose, x + 7, y, x + 10, y + 3, filled ? 0xFFE1B37A : 0xFF76604D);
+    }
+
+    private static void bar(PoseStack pose, int x, int y, int w, int h, float progress, int color) {
+        GuiComponent.fill(pose, x, y, x + w, y + h, 0xFF171411);
+        GuiComponent.fill(pose, x + 1, y + 1, x + w - 1, y + h - 1, 0xFF44382B);
+        int filled = Math.max(0, Math.min(w - 2, Math.round((w - 2) * progress)));
+        if (filled > 0) GuiComponent.fill(pose, x + 1, y + 1, x + 1 + filled, y + h - 1, color);
+    }
+
+    private static void panel(PoseStack pose, int x, int y, int w, int h) {
+        GuiComponent.fill(pose, x, y, x + w, y + h, PANEL);
+        border(pose, x, y, w, h);
+        GuiComponent.fill(pose, x + 2, y + 2, x + w - 2, y + h - 2, INNER);
+    }
+
+    private static void border(PoseStack pose, int x, int y, int w, int h) {
+        GuiComponent.fill(pose, x, y, x + w, y + 1, BORDER);
+        GuiComponent.fill(pose, x, y + h - 1, x + w, y + h, BORDER);
+        GuiComponent.fill(pose, x, y, x + 1, y + h, BORDER);
+        GuiComponent.fill(pose, x + w - 1, y, x + w, y + h, BORDER);
+    }
+
+    private static String trim(Minecraft mc, String text, int maxWidth) {
+        return mc.font.width(text) <= maxWidth ? text : mc.font.plainSubstrByWidth(text, maxWidth - 8) + "...";
+    }
+}

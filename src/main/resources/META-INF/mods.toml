@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[40,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="rpg_menu"
+version="${file.jarVersion}"
+displayName="RPG Menu"
+authors="DDapa"
+description='''
+SoulProgress custom RPG HUD and interface.
+'''
+
+[[dependencies.rpg_menu]]
+modId="forge"
+mandatory=true
+versionRange="[40.3.12,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.rpg_menu]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.18.2,1.19)"
+ordering="NONE"
+side="CLIENT"

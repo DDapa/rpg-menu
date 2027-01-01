@@ -4,14 +4,17 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiComponent;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.client.gui.ForgeIngameGui;
+import net.minecraftforge.client.gui.OverlayRegistry;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-@Mod.EventBusSubscriber(value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
+@Mod.EventBusSubscriber(modid = "rpg_menu", bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class RpgHudOverlay {
     private static final int PANEL = 0xD91B1714;
     private static final int BORDER = 0xFF8C7047;
@@ -21,35 +24,36 @@ public final class RpgHudOverlay {
     private RpgHudOverlay() {}
 
     @SubscribeEvent
-    public static void hideVanillaHud(RenderGameOverlayEvent.Pre event) {
-        RenderGameOverlayEvent.ElementType type = event.getType();
-        if (type == RenderGameOverlayEvent.ElementType.HOTBAR
-                || type == RenderGameOverlayEvent.ElementType.HEALTH
-                || type == RenderGameOverlayEvent.ElementType.FOOD
-                || type == RenderGameOverlayEvent.ElementType.EXPERIENCE) {
-            event.setCanceled(true);
-        }
+    public static void onClientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> {
+            OverlayRegistry.enableOverlay(ForgeIngameGui.HOTBAR_ELEMENT, false);
+            OverlayRegistry.enableOverlay(ForgeIngameGui.PLAYER_HEALTH_ELEMENT, false);
+            OverlayRegistry.enableOverlay(ForgeIngameGui.FOOD_LEVEL_ELEMENT, false);
+            OverlayRegistry.enableOverlay(ForgeIngameGui.EXPERIENCE_BAR_ELEMENT, false);
+            OverlayRegistry.registerOverlayTop("SoulProgress RPG HUD", (gui, pose, partialTick, width, height) ->
+                    renderHud(pose, width, height));
+        });
     }
 
-    @SubscribeEvent
-    public static void renderHud(RenderGameOverlayEvent.Post event) {
-        if (event.getType() != RenderGameOverlayEvent.ElementType.ALL) return;
+    private static void renderHud(PoseStack pose, int width, int height) {
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
         if (player == null || mc.options.hideGui) return;
-
-        PoseStack pose = event.getMatrixStack();
         drawCharacterPanel(mc, pose, player);
-        drawBottomHud(mc, pose, player, event.getWindow().getGuiScaledWidth(),
-                event.getWindow().getGuiScaledHeight());
+        drawBottomHud(mc, pose, player, width, height);
     }
 
     private static void drawCharacterPanel(Minecraft mc, PoseStack pose, Player player) {
         int x = 10, y = 10;
         panel(pose, x, y, 184, 66);
-        RenderSystem.setShaderTexture(0, player.getSkinTextureLocation());
-        GuiComponent.blit(pose, x + 7, y + 7, 8, 8, 8, 8, 64, 64);
-        GuiComponent.blit(pose, x + 7, y + 7, 40, 8, 8, 8, 64, 64);
+        if (player instanceof AbstractClientPlayer) {
+            AbstractClientPlayer clientPlayer = (AbstractClientPlayer) player;
+            RenderSystem.setShaderTexture(0, clientPlayer.getSkinTextureLocation());
+            GuiComponent.blit(pose, x + 7, y + 7, 8, 8, 8, 8, 64, 64);
+            GuiComponent.blit(pose, x + 7, y + 7, 40, 8, 8, 8, 64, 64);
+        } else {
+            GuiComponent.fill(pose, x + 7, y + 7, x + 23, y + 23, 0xFF8A765A);
+        }
         border(pose, x + 6, y + 6, 26, 26);
 
         mc.font.draw(pose, trim(mc, player.getName().getString(), 125), x + 38, y + 7, 0xFFF4E7C8);
@@ -93,7 +97,7 @@ public final class RpgHudOverlay {
             }
             ItemStack stack = player.getInventory().items.get(i);
             if (!stack.isEmpty()) {
-                mc.getItemRenderer().renderAndDecorateItem(player, stack, sx + 3, hotbarY + 3);
+                mc.getItemRenderer().renderAndDecorateItem(stack, sx + 3, hotbarY + 3);
                 mc.getItemRenderer().renderGuiItemDecorations(mc.font, stack, sx + 3, hotbarY + 3, null);
             }
         }

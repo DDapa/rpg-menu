@@ -87,13 +87,15 @@ public final class RpgHudOverlay {
         for (int i = 0; i < 3; i++) {
             int sx = skillStart + i * 27, sy = hotbarY - 38;
             panel(pose, sx, sy, 24, 24);
-            long remaining = syncedLong("cooldownRemaining", skillIds[classIndex][i]);
+            String assignedId = syncedSlotSkill(i + 1);
+            String skillId = assignedId.isEmpty() ? skillIds[classIndex][i] : assignedId;
+            long remaining = syncedLong("cooldownRemaining", skillId);
             if (remaining > 0L) {
                 GuiComponent.fill(pose, sx + 2, sy + 2, sx + 22, sy + 22, 0xB9000000);
                 String seconds = String.format(java.util.Locale.ROOT, "%.1f", remaining / 1000.0D);
                 mc.font.draw(pose, seconds, sx + (24 - mc.font.width(seconds)) / 2, sy + 7, 0xFFFFD477);
             } else {
-                mc.getItemRenderer().renderAndDecorateItem(skillIcon(classIndex, i), sx + 4, sy + 4);
+                mc.getItemRenderer().renderAndDecorateItem(skillIcon(skillId, classIndex, i), sx + 4, sy + 4);
             }
             mc.font.draw(pose, Integer.toString(i + 1), sx + 8, sy + 15, 0xFFE8D8B8);
         }
@@ -143,7 +145,21 @@ public final class RpgHudOverlay {
         GuiComponent.fill(pose, x, y, x + 1, y + h, BORDER);
         GuiComponent.fill(pose, x + w - 1, y, x + w, y + h, BORDER);
     }
-    private static ItemStack skillIcon(int classIndex, int slot) {
+    private static String syncedSlotSkill(int slot) {
+        try {
+            Class<?> data = Class.forName("ru.ddapa.rpgskills.client.SkillClientData");
+            return (String) data.getMethod("assignedSkill", int.class).invoke(null, slot);
+        } catch (ReflectiveOperationException ignored) { return ""; }
+    }
+
+    private static ItemStack skillIcon(String skillId, int classIndex, int slot) {
+        if (skillId.contains("power_strike") || skillId.contains("blade_whirlwind")) return new ItemStack(Items.IRON_SWORD);
+        if (skillId.contains("iron_will") || skillId.contains("holy_shield")) return new ItemStack(Items.SHIELD);
+        if (skillId.contains("quick_shot")) return new ItemStack(Items.BOW);
+        if (skillId.contains("piercing_arrow")) return new ItemStack(Items.ARROW);
+        if (skillId.contains("arrow_rain")) return new ItemStack(Items.SPECTRAL_ARROW);
+        if (skillId.contains("light_heal")) return new ItemStack(Items.GOLDEN_APPLE);
+        if (skillId.contains("light_judgement")) return new ItemStack(Items.GLOWSTONE_DUST);
         if (classIndex == 1) {
             switch (slot) {
                 case 0: return new ItemStack(Items.BOW);

@@ -7,6 +7,7 @@ import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -92,7 +93,7 @@ public final class RpgHudOverlay {
                 String seconds = String.format(java.util.Locale.ROOT, "%.1f", remaining / 1000.0D);
                 mc.font.draw(pose, seconds, sx + (24 - mc.font.width(seconds)) / 2, sy + 7, 0xFFFFD477);
             } else {
-                mc.font.draw(pose, "✦", sx + 8, sy + 4, 0xFF8FC6F4);
+                mc.getItemRenderer().renderAndDecorateItem(skillIcon(classIndex, i), sx + 4, sy + 4);
             }
             mc.font.draw(pose, Integer.toString(i + 1), sx + 8, sy + 15, 0xFFE8D8B8);
         }
@@ -142,6 +143,28 @@ public final class RpgHudOverlay {
         GuiComponent.fill(pose, x, y, x + 1, y + h, BORDER);
         GuiComponent.fill(pose, x + w - 1, y, x + w, y + h, BORDER);
     }
+    private static ItemStack skillIcon(int classIndex, int slot) {
+        if (classIndex == 1) {
+            switch (slot) {
+                case 0: return new ItemStack(Items.BOW);
+                case 1: return new ItemStack(Items.ARROW);
+                default: return new ItemStack(Items.SPECTRAL_ARROW);
+            }
+        }
+        if (classIndex == 2) {
+            switch (slot) {
+                case 0: return new ItemStack(Items.GOLDEN_APPLE);
+                case 1: return new ItemStack(Items.SHIELD);
+                default: return new ItemStack(Items.GLOWSTONE_DUST);
+            }
+        }
+        switch (slot) {
+            case 0: return new ItemStack(Items.IRON_SWORD);
+            case 1: return new ItemStack(Items.SHIELD);
+            default: return new ItemStack(Items.DIAMOND_SWORD);
+        }
+    }
+
     private static int syncedInt(String method, int fallback) {
         try {
             Class<?> data = Class.forName("ru.ddapa.rpgskills.client.SkillClientData");

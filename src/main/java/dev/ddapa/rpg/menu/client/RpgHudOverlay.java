@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiComponent;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
@@ -22,18 +23,16 @@ public final class RpgHudOverlay {
 
     @SubscribeEvent
     public static void hideVanillaHud(RenderGameOverlayEvent.Pre event) {
-        RenderGameOverlayEvent.ElementType type = event.getType();
-        if (type == RenderGameOverlayEvent.ElementType.HOTBAR
-                || type == RenderGameOverlayEvent.ElementType.HEALTH
-                || type == RenderGameOverlayEvent.ElementType.FOOD
-                || type == RenderGameOverlayEvent.ElementType.EXPERIENCE) {
+        String type = event.getType().name();
+        if ("HOTBAR".equals(type) || "HEALTH".equals(type)
+                || "FOOD".equals(type) || "EXPERIENCE".equals(type)) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void renderHud(RenderGameOverlayEvent.Post event) {
-        if (event.getType() != RenderGameOverlayEvent.ElementType.ALL) return;
+        if (!"ALL".equals(event.getType().name())) return;
 
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
@@ -52,11 +51,13 @@ public final class RpgHudOverlay {
         int y = 10;
         panel(pose, x, y, 184, 66);
 
-        // Player face, cropped from the active skin.
-        RenderSystem.setShaderTexture(0, player.getSkinTextureLocation());
-        GuiComponent.blit(pose, x + 7, y + 7, 8, 8, 8, 8, 64, 64);
-        GuiComponent.blit(pose, x + 7, y + 7, 40, 8, 8, 8, 64, 64);
-        border(pose, x + 6, y + 6, 26, 26);
+        if (player instanceof AbstractClientPlayer) {
+            AbstractClientPlayer clientPlayer = (AbstractClientPlayer) player;
+            RenderSystem.setShaderTexture(0, clientPlayer.getSkinTextureLocation());
+            GuiComponent.blit(pose, x + 7, y + 7, 8, 8, 8, 8, 64, 64);
+            GuiComponent.blit(pose, x + 7, y + 7, 40, 8, 8, 8, 64, 64);
+            border(pose, x + 6, y + 6, 26, 26);
+        }
 
         mc.font.draw(pose, trim(mc, player.getName().getString(), 125), x + 38, y + 7, 0xFFF4E7C8);
         mc.font.draw(pose, "Уровень " + (player.experienceLevel + 1), x + 38, y + 20, GOLD);
@@ -66,11 +67,8 @@ public final class RpgHudOverlay {
         bar(pose, barX, barY, 137, 7, player.experienceProgress, 0xFF5C9B42);
         mc.font.draw(pose, "Опыт", barX, y + 49, 0xFFBBAA8B);
 
-        // Hunger is deliberately placed beneath the experience bar, as requested.
         int hunger = player.getFoodData().getFoodLevel();
-        for (int i = 0; i < 10; i++) {
-            drawMeat(pose, x + 38 + i * 13, y + 51, i * 2 < hunger);
-        }
+        for (int i = 0; i < 10; i++) drawMeat(pose, x + 38 + i * 13, y + 51, i * 2 < hunger);
     }
 
     private static void drawBottomHud(Minecraft mc, PoseStack pose, Player player, int width, int height) {
@@ -81,13 +79,11 @@ public final class RpgHudOverlay {
         int startX = center - total / 2;
         int hotbarY = height - 31;
 
-        // Health and mana bars sit above the central hotbar, with three skill slots between them.
         int healthX = startX - 120;
         int manaX = startX + total + 12;
         drawStatusBar(mc, pose, healthX, hotbarY - 38, 104, "Здоровье",
                 player.getHealth() / Math.max(1.0F, player.getMaxHealth()), 0xFFB83B3B);
-        drawStatusBar(mc, pose, manaX, hotbarY - 38, 104, "Мана",
-                0.65F, 0xFF397ACB);
+        drawStatusBar(mc, pose, manaX, hotbarY - 38, 104, "Мана", 0.65F, 0xFF397ACB);
 
         int skillStart = center - 39;
         for (int i = 0; i < 3; i++) {
@@ -97,7 +93,6 @@ public final class RpgHudOverlay {
             mc.font.draw(pose, Integer.toString(i + 1), sx + 8, hotbarY - 12, 0xFFE8D8B8);
         }
 
-        // Custom nine-slot item bar. Item stacks and selection remain vanilla inventory data.
         for (int i = 0; i < 9; i++) {
             int sx = startX + i * (slotSize + gap);
             boolean selected = player.getInventory().selected == i;
@@ -110,7 +105,7 @@ public final class RpgHudOverlay {
             }
             ItemStack stack = player.getInventory().items.get(i);
             if (!stack.isEmpty()) {
-                mc.getItemRenderer().renderAndDecorateItem(player, stack, sx + 3, hotbarY + 3);
+                mc.getItemRenderer().renderAndDecorateItem(stack, sx + 3, hotbarY + 3);
                 mc.getItemRenderer().renderGuiItemDecorations(mc.font, stack, sx + 3, hotbarY + 3, null);
             }
         }

@@ -17,10 +17,10 @@ public final class SkillMenuKeybinds {
 
     @SubscribeEvent
     public static void register(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> openMenu = new KeyMapping(
-            "key.rpg_menu.skills", GLFW.GLFW_KEY_K, "key.categories.rpg_menu"
-        ));
-        event.enqueueWork(() -> ClientRegistry.registerKeyBinding(openMenu));
+        event.enqueueWork(() -> {
+            openMenu = new KeyMapping("key.rpg_menu.skills", GLFW.GLFW_KEY_K, "key.categories.rpg_menu");
+            ClientRegistry.registerKeyBinding(openMenu);
+        });
     }
 
     @Mod.EventBusSubscriber(modid = RpgMenuMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)

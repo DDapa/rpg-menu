@@ -49,6 +49,18 @@ public final class SkillMenuScreen extends Screen {
             return (Integer) data.getMethod("level", String.class).invoke(null, id);
         } catch (ReflectiveOperationException ignored) { return 0; }
     }
+    private static int currentMana() {
+        try {
+            Class<?> data = Class.forName("ru.ddapa.rpgskills.client.SkillClientData");
+            return (Integer) data.getMethod("mana").invoke(null);
+        } catch (ReflectiveOperationException ignored) { return -1; }
+    }
+    private static int maximumMana() {
+        try {
+            Class<?> data = Class.forName("ru.ddapa.rpgskills.client.SkillClientData");
+            return (Integer) data.getMethod("maxMana").invoke(null);
+        } catch (ReflectiveOperationException ignored) { return -1; }
+    }
     private int classIndex() {
         String id = syncedClass();
         if ("archer".equals(id)) return 1;
@@ -111,8 +123,15 @@ public final class SkillMenuScreen extends Screen {
                 left + 200, infoY + 104, 0xFFBBAA8B);
         font.draw(pose, "После улучшения: " + formatPower(nextPower),
                 left + 200, infoY + 118, 0xFFBBAA8B);
-        font.draw(pose, "Мана: " + skillInt(id, "manaCost") + " | Перезарядка: "
-                + skillInt(id, "cooldownSeconds") + " сек.", left + 200, infoY + 132, 0xFF8FC6F4);
+        int cost = skillInt(id, "manaCost");
+        int mana = currentMana();
+        int maxMana = maximumMana();
+        String manaState = mana < 0 || maxMana < 1 ? "нет связи"
+                : mana + "/" + maxMana + (mana >= cost ? " — достаточно" : " — не хватает");
+        font.draw(pose, "Стоимость маны: " + cost + " | Сейчас: " + manaState,
+                left + 200, infoY + 132, mana >= cost ? 0xFF8FC6F4 : 0xFFE08070);
+        font.draw(pose, "Перезарядка: " + skillInt(id, "cooldownSeconds") + " сек.",
+                left + 200, infoY + 146, 0xFFBBAA8B);
         super.render(pose, mouseX, mouseY, partialTick);
     }
 

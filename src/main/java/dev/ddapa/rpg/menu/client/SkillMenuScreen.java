@@ -131,8 +131,14 @@ public final class SkillMenuScreen extends Screen {
                 : mana + "/" + maxMana + (mana >= cost ? " — достаточно" : " — не хватает");
         font.draw(pose, "Стоимость маны: " + cost + " | Сейчас: " + manaState,
                 left + 200, infoY + 132, mana >= cost ? 0xFF8FC6F4 : 0xFFE08070);
+        long remaining = cooldownRemaining(id);
+        String cooldownText = remaining > 0
+                ? "Осталось: " + String.format(java.util.Locale.ROOT, "%.1f", remaining / 1000.0D) + " сек."
+                : (remaining < 0 ? "Перезарядка: нет связи" : "Готово к использованию");
         font.draw(pose, "Перезарядка: " + skillInt(id, "cooldownSeconds") + " сек.",
                 left + 200, infoY + 146, 0xFFBBAA8B);
+        font.draw(pose, cooldownText, left + 200, infoY + 160,
+                remaining > 0 ? 0xFFE08070 : 0xFF8FD69A);
         super.render(pose, mouseX, mouseY, partialTick);
         for (int i = 0; i < 3; i++) {
             int x = start + i * 120, y = 42;
@@ -177,6 +183,13 @@ public final class SkillMenuScreen extends Screen {
             if (definition == null) return 0.0D;
             return ((Number) definition.getClass().getMethod("powerAt", int.class).invoke(definition, level)).doubleValue();
         } catch (ReflectiveOperationException | ClassCastException ignored) { return 0.0D; }
+    }
+
+    private static long cooldownRemaining(String id) {
+        try {
+            Class<?> data = Class.forName("ru.ddapa.rpgskills.client.SkillClientData");
+            return ((Number) data.getMethod("cooldownRemaining", String.class).invoke(null, id)).longValue();
+        } catch (ReflectiveOperationException | ClassCastException ignored) { return -1L; }
     }
 
     private static int skillInt(String id, String method) {

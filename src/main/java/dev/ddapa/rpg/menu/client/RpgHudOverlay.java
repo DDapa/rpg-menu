@@ -94,7 +94,7 @@ public final class RpgHudOverlay {
             int sx = skillStart + i * 27;
             panel(pose, sx, hotbarY - 38, 24, 24);
             mc.font.draw(pose, "✦", sx + 8, hotbarY - 33, 0xFF8FC6F4);
-            mc.font.draw(pose, i == 0 ? "Q" : i == 1 ? "E" : "R", sx + 8, hotbarY - 12, 0xFFE8D8B8);
+            mc.font.draw(pose, Integer.toString(i + 1), sx + 8, hotbarY - 12, 0xFFE8D8B8);
         }
 
         // Custom nine-slot item bar. Item stacks and selection remain vanilla inventory data.

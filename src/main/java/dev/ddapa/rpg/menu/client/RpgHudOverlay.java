@@ -60,12 +60,14 @@ public final class RpgHudOverlay {
         }
 
         mc.font.draw(pose, trim(mc, player.getName().getString(), 125), x + 38, y + 7, 0xFFF4E7C8);
-        mc.font.draw(pose, "Уровень " + (player.experienceLevel + 1), x + 38, y + 20, GOLD);
+        int rpgLevel = syncedInt("characterLevel", -1);
+        float rpgProgress = syncedFloat("characterExperienceProgress", -1.0F);
+        mc.font.draw(pose, "Уровень " + (rpgLevel < 1 ? "—" : rpgLevel), x + 38, y + 20, GOLD);
 
         int barX = x + 38;
         int barY = y + 38;
-        bar(pose, barX, barY, 137, 7, player.experienceProgress, 0xFF5C9B42);
-        mc.font.draw(pose, "Опыт", barX, y + 49, 0xFFBBAA8B);
+        bar(pose, barX, barY, 137, 7, Math.max(0.0F, rpgProgress), 0xFF5C9B42);
+        mc.font.draw(pose, rpgProgress < 0.0F ? "Опыт RPG: нет связи" : "Опыт RPG", barX, y + 49, 0xFFBBAA8B);
 
         int hunger = player.getFoodData().getFoodLevel();
         for (int i = 0; i < 10; i++) drawMeat(pose, x + 38 + i * 13, y + 51, i * 2 < hunger);
@@ -83,7 +85,7 @@ public final class RpgHudOverlay {
         int manaX = startX + total + 12;
         drawStatusBar(mc, pose, healthX, hotbarY - 38, 104, "Здоровье",
                 player.getHealth() / Math.max(1.0F, player.getMaxHealth()), 0xFFB83B3B);
-        drawStatusBar(mc, pose, manaX, hotbarY - 38, 104, "Мана", 0.65F, 0xFF397ACB);
+        drawStatusBar(mc, pose, manaX, hotbarY - 38, 104, "Мана: нет системы", 0.0F, 0xFF397ACB);
 
         int skillStart = center - 39;
         for (int i = 0; i < 3; i++) {
@@ -144,6 +146,20 @@ public final class RpgHudOverlay {
         GuiComponent.fill(pose, x, y + h - 1, x + w, y + h, BORDER);
         GuiComponent.fill(pose, x, y, x + 1, y + h, BORDER);
         GuiComponent.fill(pose, x + w - 1, y, x + w, y + h, BORDER);
+    }
+
+    private static int syncedInt(String method, int fallback) {
+        try {
+            Class<?> data = Class.forName("ru.ddapa.rpgskills.client.SkillClientData");
+            return ((Number) data.getMethod(method).invoke(null)).intValue();
+        } catch (ReflectiveOperationException | ClassCastException ignored) { return fallback; }
+    }
+
+    private static float syncedFloat(String method, float fallback) {
+        try {
+            Class<?> data = Class.forName("ru.ddapa.rpgskills.client.SkillClientData");
+            return ((Number) data.getMethod(method).invoke(null)).floatValue();
+        } catch (ReflectiveOperationException | ClassCastException ignored) { return fallback; }
     }
 
     private static String trim(Minecraft mc, String text, int maxWidth) {

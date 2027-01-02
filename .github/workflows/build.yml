@@ -2,7 +2,7 @@ name: Build RPG Menu
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, feature/skill-menu-integration ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:

@@ -3,7 +3,7 @@ package dev.ddapa.rpg.menu.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextComponent;
 
 public final class SkillMenuScreen extends Screen {
     private static final int PANEL = 0xF01B1714;
@@ -19,7 +19,7 @@ public final class SkillMenuScreen extends Screen {
     };
 
     public SkillMenuScreen() {
-        super(Component.literal("Навыки"));
+        super(new TextComponent("Навыки"));
     }
 
     @Override
@@ -31,16 +31,16 @@ public final class SkillMenuScreen extends Screen {
         for (int i = 0; i < 3; i++) {
             final int index = i;
             addRenderableWidget(new Button(start + i * (cardWidth + gap), 42, cardWidth, 42,
-                Component.literal(NAMES[i]), button -> selected = index));
+                new TextComponent(NAMES[i]), button -> selected = index));
         }
         addRenderableWidget(new Button(this.width / 2 - 60, this.height - 42, 120, 20,
-            Component.literal("Улучшить"), button -> {
+            new TextComponent("Улучшить"), button -> {
                 if (minecraft != null && minecraft.player != null) {
-                    minecraft.player.connection.sendCommand("rpgskills status");
+                    minecraft.player.chat("/rpgskills status");
                 }
             }));
         addRenderableWidget(new Button(this.width - 82, 8, 74, 20,
-            Component.literal("Закрыть"), button -> onClose()));
+            new TextComponent("Закрыть"), button -> onClose()));
     }
 
     @Override
@@ -72,7 +72,7 @@ public final class SkillMenuScreen extends Screen {
         outline(pose, left + 190, infoY, panelWidth - 202, height - infoY - 70);
 
         font.draw(pose, "Описание навыка", left + 22, infoY + 12, BORDER);
-        font.drawWordWrap(Component.literal(DESCRIPTIONS[selected]), left + 22, infoY + 32, 148, TEXT);
+        font.drawWordWrap(new TextComponent(DESCRIPTIONS[selected]), left + 22, infoY + 32, 148, TEXT);
         font.draw(pose, "Характеристики", left + 200, infoY + 12, BORDER);
         font.draw(pose, "Текущий урон: —", left + 200, infoY + 34, TEXT);
         font.draw(pose, "После улучшения: —", left + 200, infoY + 50, TEXT);

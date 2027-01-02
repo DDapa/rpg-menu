@@ -33,24 +33,19 @@ public final class RpgHudOverlay {
     @SubscribeEvent
     public static void renderHud(RenderGameOverlayEvent.Post event) {
         if (!"ALL".equals(event.getType().name())) return;
-
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
         if (player == null || mc.options.hideGui) return;
-
         PoseStack pose = event.getMatrixStack();
         int width = event.getWindow().getGuiScaledWidth();
         int height = event.getWindow().getGuiScaledHeight();
-
         drawCharacterPanel(mc, pose, player);
         drawBottomHud(mc, pose, player, width, height);
     }
 
     private static void drawCharacterPanel(Minecraft mc, PoseStack pose, Player player) {
-        int x = 10;
-        int y = 10;
+        int x = 10, y = 10;
         panel(pose, x, y, 184, 66);
-
         if (player instanceof AbstractClientPlayer) {
             AbstractClientPlayer clientPlayer = (AbstractClientPlayer) player;
             RenderSystem.setShaderTexture(0, clientPlayer.getSkinTextureLocation());
@@ -58,35 +53,28 @@ public final class RpgHudOverlay {
             GuiComponent.blit(pose, x + 7, y + 7, 40, 8, 8, 8, 64, 64);
             border(pose, x + 6, y + 6, 26, 26);
         }
-
         mc.font.draw(pose, trim(mc, player.getName().getString(), 125), x + 38, y + 7, 0xFFF4E7C8);
         int rpgLevel = syncedInt("characterLevel", -1);
         float rpgProgress = syncedFloat("characterExperienceProgress", -1.0F);
         mc.font.draw(pose, "Уровень " + (rpgLevel < 1 ? "—" : rpgLevel), x + 38, y + 20, GOLD);
-
-        int barX = x + 38;
-        int barY = y + 38;
+        int barX = x + 38, barY = y + 38;
         bar(pose, barX, barY, 137, 7, Math.max(0.0F, rpgProgress), 0xFF5C9B42);
         mc.font.draw(pose, rpgProgress < 0.0F ? "Опыт RPG: нет связи" : "Опыт RPG", barX, y + 49, 0xFFBBAA8B);
-
         int hunger = player.getFoodData().getFoodLevel();
         for (int i = 0; i < 10; i++) drawMeat(pose, x + 38 + i * 13, y + 51, i * 2 < hunger);
     }
 
     private static void drawBottomHud(Minecraft mc, PoseStack pose, Player player, int width, int height) {
-        int center = width / 2;
-        int slotSize = 22;
-        int gap = 2;
+        int center = width / 2, slotSize = 22, gap = 2;
         int total = 9 * slotSize + 8 * gap;
-        int startX = center - total / 2;
-        int hotbarY = height - 31;
-
-        int healthX = startX - 120;
-        int manaX = startX + total + 12;
+        int startX = center - total / 2, hotbarY = height - 31;
+        int healthX = startX - 120, manaX = startX + total + 12;
         drawStatusBar(mc, pose, healthX, hotbarY - 38, 104, "Здоровье",
                 player.getHealth() / Math.max(1.0F, player.getMaxHealth()), 0xFFB83B3B);
-        drawStatusBar(mc, pose, manaX, hotbarY - 38, 104, "Мана: нет системы", 0.0F, 0xFF397ACB);
-
+        int mana = syncedInt("mana", -1), maxMana = syncedInt("maxMana", -1);
+        float manaProgress = maxMana > 0 && mana >= 0 ? (float) mana / (float) maxMana : 0.0F;
+        String manaLabel = mana < 0 || maxMana < 1 ? "Мана: нет связи" : "Мана: " + mana + "/" + maxMana;
+        drawStatusBar(mc, pose, manaX, hotbarY - 38, 104, manaLabel, manaProgress, 0xFF397ACB);
         int skillStart = center - 39;
         for (int i = 0; i < 3; i++) {
             int sx = skillStart + i * 27;
@@ -94,7 +82,6 @@ public final class RpgHudOverlay {
             mc.font.draw(pose, "✦", sx + 8, hotbarY - 33, 0xFF8FC6F4);
             mc.font.draw(pose, Integer.toString(i + 1), sx + 8, hotbarY - 12, 0xFFE8D8B8);
         }
-
         for (int i = 0; i < 9; i++) {
             int sx = startX + i * (slotSize + gap);
             boolean selected = player.getInventory().selected == i;
@@ -102,9 +89,7 @@ public final class RpgHudOverlay {
             if (selected) {
                 border(pose, sx - 1, hotbarY - 1, slotSize + 2, slotSize + 2);
                 GuiComponent.fill(pose, sx + 2, hotbarY + 2, sx + slotSize - 2, hotbarY + 3, 0xFFE8C36A);
-            } else {
-                GuiComponent.fill(pose, sx + 1, hotbarY + 1, sx + slotSize - 1, hotbarY + 2, 0xFF5C4B37);
-            }
+            } else GuiComponent.fill(pose, sx + 1, hotbarY + 1, sx + slotSize - 1, hotbarY + 2, 0xFF5C4B37);
             ItemStack stack = player.getInventory().items.get(i);
             if (!stack.isEmpty()) {
                 mc.getItemRenderer().renderAndDecorateItem(stack, sx + 3, hotbarY + 3);
@@ -119,7 +104,6 @@ public final class RpgHudOverlay {
         mc.font.draw(pose, label, x + 5, y + 3, 0xFFF1E4C9);
         bar(pose, x + 5, y + 17, w - 10, 8, value, color);
     }
-
     private static void drawMeat(PoseStack pose, int x, int y, boolean filled) {
         int meat = filled ? 0xFFB65A38 : 0xFF59453A;
         GuiComponent.fill(pose, x + 3, y + 1, x + 9, y + 5, meat);
@@ -127,41 +111,35 @@ public final class RpgHudOverlay {
         GuiComponent.fill(pose, x + 5, y + 5, x + 9, y + 8, filled ? 0xFFE1B37A : 0xFF76604D);
         GuiComponent.fill(pose, x + 7, y, x + 10, y + 3, filled ? 0xFFE1B37A : 0xFF76604D);
     }
-
     private static void bar(PoseStack pose, int x, int y, int w, int h, float progress, int color) {
         GuiComponent.fill(pose, x, y, x + w, y + h, 0xFF171411);
         GuiComponent.fill(pose, x + 1, y + 1, x + w - 1, y + h - 1, 0xFF44382B);
         int filled = Math.max(0, Math.min(w - 2, Math.round((w - 2) * progress)));
         if (filled > 0) GuiComponent.fill(pose, x + 1, y + 1, x + 1 + filled, y + h - 1, color);
     }
-
     private static void panel(PoseStack pose, int x, int y, int w, int h) {
         GuiComponent.fill(pose, x, y, x + w, y + h, PANEL);
         border(pose, x, y, w, h);
         GuiComponent.fill(pose, x + 2, y + 2, x + w - 2, y + h - 2, INNER);
     }
-
     private static void border(PoseStack pose, int x, int y, int w, int h) {
         GuiComponent.fill(pose, x, y, x + w, y + 1, BORDER);
         GuiComponent.fill(pose, x, y + h - 1, x + w, y + h, BORDER);
         GuiComponent.fill(pose, x, y, x + 1, y + h, BORDER);
         GuiComponent.fill(pose, x + w - 1, y, x + w, y + h, BORDER);
     }
-
     private static int syncedInt(String method, int fallback) {
         try {
             Class<?> data = Class.forName("ru.ddapa.rpgskills.client.SkillClientData");
             return ((Number) data.getMethod(method).invoke(null)).intValue();
         } catch (ReflectiveOperationException | ClassCastException ignored) { return fallback; }
     }
-
     private static float syncedFloat(String method, float fallback) {
         try {
             Class<?> data = Class.forName("ru.ddapa.rpgskills.client.SkillClientData");
             return ((Number) data.getMethod(method).invoke(null)).floatValue();
         } catch (ReflectiveOperationException | ClassCastException ignored) { return fallback; }
     }
-
     private static String trim(Minecraft mc, String text, int maxWidth) {
         return mc.font.width(text) <= maxWidth ? text : mc.font.plainSubstrByWidth(text, maxWidth - 8) + "...";
     }

@@ -76,11 +76,25 @@ public final class RpgHudOverlay {
         String manaLabel = mana < 0 || maxMana < 1 ? "Мана: нет связи" : "Мана: " + mana + "/" + maxMana;
         drawStatusBar(mc, pose, manaX, hotbarY - 38, 104, manaLabel, manaProgress, 0xFF397ACB);
         int skillStart = center - 39;
+        String[][] skillIds = {
+                {"warrior_power_strike", "warrior_iron_will", "warrior_blade_whirlwind"},
+                {"archer_quick_shot", "archer_piercing_arrow", "archer_arrow_rain"},
+                {"priest_light_heal", "priest_holy_shield", "priest_light_judgement"}
+        };
+        String classId = syncedString("classId", "");
+        int classIndex = "archer".equals(classId) ? 1 : ("priest".equals(classId) ? 2 : 0);
         for (int i = 0; i < 3; i++) {
-            int sx = skillStart + i * 27;
-            panel(pose, sx, hotbarY - 38, 24, 24);
-            mc.font.draw(pose, "✦", sx + 8, hotbarY - 33, 0xFF8FC6F4);
-            mc.font.draw(pose, Integer.toString(i + 1), sx + 8, hotbarY - 12, 0xFFE8D8B8);
+            int sx = skillStart + i * 27, sy = hotbarY - 38;
+            panel(pose, sx, sy, 24, 24);
+            long remaining = syncedLong("cooldownRemaining", skillIds[classIndex][i]);
+            if (remaining > 0L) {
+                GuiComponent.fill(pose, sx + 2, sy + 2, sx + 22, sy + 22, 0xB9000000);
+                String seconds = String.format(java.util.Locale.ROOT, "%.1f", remaining / 1000.0D);
+                mc.font.draw(pose, seconds, sx + (24 - mc.font.width(seconds)) / 2, sy + 7, 0xFFFFD477);
+            } else {
+                mc.font.draw(pose, "✦", sx + 8, sy + 4, 0xFF8FC6F4);
+            }
+            mc.font.draw(pose, Integer.toString(i + 1), sx + 8, sy + 15, 0xFFE8D8B8);
         }
         for (int i = 0; i < 9; i++) {
             int sx = startX + i * (slotSize + gap);
@@ -139,6 +153,18 @@ public final class RpgHudOverlay {
             Class<?> data = Class.forName("ru.ddapa.rpgskills.client.SkillClientData");
             return ((Number) data.getMethod(method).invoke(null)).floatValue();
         } catch (ReflectiveOperationException | ClassCastException ignored) { return fallback; }
+    }
+    private static String syncedString(String method, String fallback) {
+        try {
+            Class<?> data = Class.forName("ru.ddapa.rpgskills.client.SkillClientData");
+            return (String) data.getMethod(method).invoke(null);
+        } catch (ReflectiveOperationException | ClassCastException ignored) { return fallback; }
+    }
+    private static long syncedLong(String method, String skillId) {
+        try {
+            Class<?> data = Class.forName("ru.ddapa.rpgskills.client.SkillClientData");
+            return ((Number) data.getMethod(method, String.class).invoke(null, skillId)).longValue();
+        } catch (ReflectiveOperationException | ClassCastException ignored) { return 0L; }
     }
     private static String trim(Minecraft mc, String text, int maxWidth) {
         return mc.font.width(text) <= maxWidth ? text : mc.font.plainSubstrByWidth(text, maxWidth - 8) + "...";

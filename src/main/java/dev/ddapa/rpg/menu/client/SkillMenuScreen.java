@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.TextComponent;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import java.lang.reflect.Method;
 import java.util.Map;
 
@@ -73,7 +75,7 @@ public final class SkillMenuScreen extends Screen {
         for (int i = 0; i < 3; i++) {
             final int index = i;
             addRenderableWidget(new Button(start + i * 120, 42, 112, 42,
-                new TextComponent(NAMES[classIndex()][i]), button -> selected = index));
+                new TextComponent(""), button -> selected = index));
         }
         addRenderableWidget(new Button(width / 2 - 60, height - 42, 120, 20,
             new TextComponent("Улучшить"), button -> {
@@ -97,8 +99,7 @@ public final class SkillMenuScreen extends Screen {
             int x = start + i * 120, y = 42;
             fill(pose, x, y, x + 112, y + 42, i == selected ? 0xFF51402A : 0xFF30271F);
             outline(pose, x, y, 112, 42);
-            drawCenteredString(pose, font, NAMES[cls][i], x + 56, y + 8, TEXT);
-            drawCenteredString(pose, font, "Уровень " + skillLevel(IDS[cls][i]), x + 56, y + 24, 0xFFBBAA8B);
+
         }
 
         int infoY = 100;
@@ -133,6 +134,34 @@ public final class SkillMenuScreen extends Screen {
         font.draw(pose, "Перезарядка: " + skillInt(id, "cooldownSeconds") + " сек.",
                 left + 200, infoY + 146, 0xFFBBAA8B);
         super.render(pose, mouseX, mouseY, partialTick);
+        for (int i = 0; i < 3; i++) {
+            int x = start + i * 120, y = 42;
+            minecraft.getItemRenderer().renderAndDecorateItem(skillIcon(cls, i), x + 7, y + 12);
+            font.draw(pose, NAMES[cls][i], x + 29, y + 8, TEXT);
+            font.draw(pose, "Ур. " + skillLevel(IDS[cls][i]), x + 29, y + 24, 0xFFBBAA8B);
+        }
+    }
+
+    private static ItemStack skillIcon(int classIndex, int slot) {
+        if (classIndex == 1) {
+            switch (slot) {
+                case 0: return new ItemStack(Items.BOW);
+                case 1: return new ItemStack(Items.ARROW);
+                default: return new ItemStack(Items.SPECTRAL_ARROW);
+            }
+        }
+        if (classIndex == 2) {
+            switch (slot) {
+                case 0: return new ItemStack(Items.GOLDEN_APPLE);
+                case 1: return new ItemStack(Items.SHIELD);
+                default: return new ItemStack(Items.GLOWSTONE_DUST);
+            }
+        }
+        switch (slot) {
+            case 0: return new ItemStack(Items.IRON_SWORD);
+            case 1: return new ItemStack(Items.SHIELD);
+            default: return new ItemStack(Items.DIAMOND_SWORD);
+        }
     }
 
     private static void outline(PoseStack pose, int x, int y, int w, int h) {

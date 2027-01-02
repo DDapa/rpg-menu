@@ -104,8 +104,15 @@ public final class SkillMenuScreen extends Screen {
         font.draw(pose, "Следующий уровень: " + Math.min(10, level + 1), left + 200, infoY + 50, TEXT);
         int balance = spirit();
         font.draw(pose, "Дух: " + (balance < 0 ? "нет связи" : balance), left + 200, infoY + 78, 0xFF8FC6F4);
-        font.draw(pose, "Цена и требования проверяются", left + 200, infoY + 104, 0xFFBBAA8B);
-        font.draw(pose, "сервером при улучшении.", left + 200, infoY + 118, 0xFFBBAA8B);
+        double currentPower = skillPower(id, Math.max(1, level));
+        double nextPower = skillPower(id, Math.min(10, Math.max(1, level + 1)));
+        String powerLabel = skillPowerLabel(id);
+        font.draw(pose, powerLabel + ": " + (level == 0 ? "—" : formatPower(currentPower)),
+                left + 200, infoY + 104, 0xFFBBAA8B);
+        font.draw(pose, "После улучшения: " + formatPower(nextPower),
+                left + 200, infoY + 118, 0xFFBBAA8B);
+        font.draw(pose, "Мана: " + skillInt(id, "manaCost") + " | Перезарядка: "
+                + skillInt(id, "cooldownSeconds") + " сек.", left + 200, infoY + 132, 0xFF8FC6F4);
         super.render(pose, mouseX, mouseY, partialTick);
     }
 
@@ -115,5 +122,33 @@ public final class SkillMenuScreen extends Screen {
         fill(pose, x, y, x + 1, y + h, BORDER);
         fill(pose, x + w - 1, y, x + w, y + h, BORDER);
     }
+    private static double skillPower(String id, int level) {
+        try {
+            Class<?> catalog = Class.forName("ru.ddapa.rpgskills.skill.SkillCatalog");
+            Object definition = catalog.getMethod("get", String.class).invoke(null, id);
+            if (definition == null) return 0.0D;
+            return ((Number) definition.getClass().getMethod("powerAt", int.class).invoke(definition, level)).doubleValue();
+        } catch (ReflectiveOperationException | ClassCastException ignored) { return 0.0D; }
+    }
+
+    private static int skillInt(String id, String method) {
+        try {
+            Class<?> catalog = Class.forName("ru.ddapa.rpgskills.skill.SkillCatalog");
+            Object definition = catalog.getMethod("get", String.class).invoke(null, id);
+            if (definition == null) return 0;
+            return ((Number) definition.getClass().getMethod(method).invoke(definition)).intValue();
+        } catch (ReflectiveOperationException | ClassCastException ignored) { return 0; }
+    }
+
+    private static String skillPowerLabel(String id) {
+        if (id.contains("heal")) return "Исцеление";
+        if (id.contains("iron_will") || id.contains("holy_shield")) return "Длительность эффекта";
+        return "Урон";
+    }
+
+    private static String formatPower(double value) {
+        return value == Math.rint(value) ? Integer.toString((int) value) : String.format(java.util.Locale.ROOT, "%.1f", value);
+    }
+
     @Override public boolean isPauseScreen() { return false; }
 }

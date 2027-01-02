@@ -77,6 +77,14 @@ public final class SkillMenuScreen extends Screen {
             addRenderableWidget(new Button(start + i * 120, 42, 112, 42,
                 new TextComponent(""), button -> selected = index));
         }
+        for (int slot = 1; slot <= 3; slot++) {
+            final int targetSlot = slot;
+            addRenderableWidget(new Button(width / 2 - 150 + (slot - 1) * 100, height - 68, 96, 20,
+                    new TextComponent("В слот " + slot), button -> {
+                        if (minecraft != null && minecraft.player != null && skillLevel(IDS[classIndex()][selected]) > 0)
+                            minecraft.player.chat("/rpgskills assign " + targetSlot + " " + IDS[classIndex()][selected]);
+                    }));
+        }
         addRenderableWidget(new Button(width / 2 - 60, height - 42, 120, 20,
             new TextComponent("Улучшить"), button -> {
                 if (minecraft != null && minecraft.player != null && !syncedClass().isEmpty())
@@ -145,6 +153,7 @@ public final class SkillMenuScreen extends Screen {
             minecraft.getItemRenderer().renderAndDecorateItem(skillIcon(cls, i), x + 7, y + 12);
             font.draw(pose, NAMES[cls][i], x + 29, y + 8, TEXT);
             font.draw(pose, "Ур. " + skillLevel(IDS[cls][i]), x + 29, y + 24, 0xFFBBAA8B);
+            if (isAssigned(i + 1, IDS[cls][i])) font.draw(pose, "СЛОТ", x + 78, y + 24, 0xFF8FD69A);
         }
     }
 
@@ -183,6 +192,13 @@ public final class SkillMenuScreen extends Screen {
             if (definition == null) return 0.0D;
             return ((Number) definition.getClass().getMethod("powerAt", int.class).invoke(definition, level)).doubleValue();
         } catch (ReflectiveOperationException | ClassCastException ignored) { return 0.0D; }
+    }
+
+    private static boolean isAssigned(int slot, String id) {
+        try {
+            Class<?> data = Class.forName("ru.ddapa.rpgskills.client.SkillClientData");
+            return id.equals(data.getMethod("assignedSkill", int.class).invoke(null, slot));
+        } catch (ReflectiveOperationException ignored) { return false; }
     }
 
     private static long cooldownRemaining(String id) {
